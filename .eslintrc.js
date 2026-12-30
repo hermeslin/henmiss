@@ -23,6 +23,7 @@ module.exports = {
   "rules": {
     "jest/require-hook": "off",
     "jest/prefer-expect-assertions": "off",
+    "jest/no-hooks": "off",
     "no-plusplus": [
       "error",
       {

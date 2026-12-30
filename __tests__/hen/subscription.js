@@ -1,5 +1,5 @@
 import http from 'http';
-import { buildConnection } from '../../src/hen/subscription';
+import { buildConnection, subscribeToOperations } from '../../src/hen/subscription';
 
 // Answers the SignalR negotiate request the way a server without the hub does.
 const startServer = () => new Promise((resolve) => {
@@ -18,5 +18,27 @@ describe('block event connection', () => {
     await expect(connection.start()).rejects.toThrow(/404/);
 
     server.close();
+  });
+
+  it('leaves Ctrl+C to Node.js once a swap is caught, so the user can stop before the payment', async () => {
+    const listeners = process.listenerCount('SIGINT');
+    const handlers = {};
+    const connection = {
+      onreconnecting: () => {},
+      onreconnected: () => {},
+      onclose: () => {},
+      on: (event, handler) => { handlers[event] = handler; },
+      invoke: async () => {},
+    };
+
+    const swap = subscribeToOperations(connection, (message, resolve) => resolve(message), {});
+
+    expect(process.listenerCount('SIGINT')).toBe(listeners + 1);
+
+    handlers.operations('swap');
+
+    await expect(swap).resolves.toBe('swap');
+
+    expect(process.listenerCount('SIGINT')).toBe(listeners);
   });
 });

@@ -115,11 +115,12 @@ const questionSecretKey = async () => {
  *
  * @param {{marketplaceAddress: string, swapId: string, price: string}} swap
  * @param {*} secretKey
- * @returns
+ * @returns {{operationHash: string, status: string}}
  */
 export const collect = async (swap, secretKey) => {
   const { marketplaceAddress, swapId, price } = swap;
   const now = moment(new Date()).utc();
+  let operationHash;
   let indicatorIntervalId = null;
   indicatorIntervalId = startIndicator(`Prepare the signer`, now);
 
@@ -135,17 +136,8 @@ export const collect = async (swap, secretKey) => {
 
     // send the transaction
     indicatorIntervalId = startIndicator(`Sending the transaction`, now);
-    const operation = await sendCollectTransaction(contract, swapId, price);
+    ({ hash: operationHash } = await sendCollectTransaction(contract, swapId, price));
     stopIndicator(indicatorIntervalId, false);
-
-    // number of confirmation to wait for
-    indicatorIntervalId = startIndicator(`Confirming the transaction`, now);
-    const operationHash = await confirmTransaction(operation);
-    stopIndicator(indicatorIntervalId);
-
-    return {
-      operationHash,
-    };
   } catch (error) {
     stopIndicator(indicatorIntervalId);
 
@@ -171,6 +163,32 @@ export const collect = async (swap, secretKey) => {
       operationHash: 'start-over',
     };
   }
+
+  // outside the try block, because sending again after this point could pay twice
+  indicatorIntervalId = startIndicator(`Confirming the transaction`, now);
+  const status = await confirmTransaction(operationHash);
+  stopIndicator(indicatorIntervalId);
+
+  return {
+    operationHash,
+    status,
+  };
+};
+
+/**
+ *
+ * @param {string} tokenId
+ * @param {{operationHash: string, status: string}} result
+ */
+export const printCollectResult = (tokenId, { operationHash, status }) => {
+  const messages = {
+    applied: `${chalk.green('>>')} Hooray! You collect the Objekt(${tokenId}) successfully`,
+    failed: `${chalk.red('>>')} The transaction failed, you did not collect the Objekt(${tokenId})`,
+    unknown: `${chalk.yellow('>>')} The transaction is sent but not confirmed yet, check it before you collect again`,
+  };
+
+  console.log(messages[status]);
+  console.log(`${chalk.green('>>')} Here is your tansaction information, https://tzkt.io/${operationHash}`);
 };
 
 /**
@@ -192,15 +210,15 @@ const collectSwap = async () => {
   const { secretKey } = await questionSecretKey();
 
   // send the transaction
-  const { operationHash } = await collect(swapData, secretKey);
-  if (operationHash === 'start-over') {
+  const result = await collect(swapData, secretKey);
+  if (result.operationHash === 'start-over') {
     const collectStartOver = await collectSwap();
     return collectStartOver;
   }
 
   return {
     tokenId,
-    operationHash,
+    ...result,
   };
 };
 
@@ -209,10 +227,7 @@ const collectSwap = async () => {
  */
 export default async () => {
   const result = await collectSwap();
-  const { tokenId, operationHash } = result;
-
-  console.log(`${chalk.green('>>')} Hooray! You collect the Objekt(${tokenId}) successfully`);
-  console.log(`${chalk.green('>>')} Here is your tansaction information, https://tzkt.io/${operationHash}`);
+  printCollectResult(result.tokenId, result);
 
   return 'done';
 };

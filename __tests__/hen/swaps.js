@@ -55,6 +55,7 @@ describe('swaps of an Objkt', () => {
     requests.forEach((query) => {
       expect(query.get('active')).toBe('true');
       expect(query.get('value.objkt_id')).toBe('605576');
+      expect(query.get('limit')).toBe('10000');
     });
   });
 

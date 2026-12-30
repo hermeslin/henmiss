@@ -4,7 +4,7 @@ Help you collect NTFs on HEN smoothly
 henmiss reads the open swaps of HEN Objkts on two marketplace contracts, hic et nunc and [Teia](https://teia.art). The HEN website closed in 2021, but its contract still works. Most new swaps are on Teia.
 
 ## Installation
-Copy `.env.example` to `.env` and then change the values if you want. If you have a `.env` from version 1.0.3 or earlier, copy the file again, because the old servers are gone.
+Copy `.env.example` to `.env` and then change the values if you want. If your `.env` has no `TEZOS_TZKT_API_SERVER`, copy the file again, because the servers in older versions are gone.
 
 ### docker
 ```sh

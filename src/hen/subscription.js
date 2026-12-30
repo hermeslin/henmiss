@@ -29,11 +29,12 @@ export const buildConnection = (url) => {
  * @param {*} payload
  * @returns
  */
-export const subscribeToOperations = (connection, callback, payload) => (
-  new Promise((resolve, reject) => {
-    process.on('SIGINT', () => {
-      reject(new Error('Exit the program.'));
-    });
+export const subscribeToOperations = (connection, callback, payload) => {
+  let exit;
+
+  return new Promise((resolve, reject) => {
+    exit = () => reject(new Error('Exit the program.'));
+    process.on('SIGINT', exit);
 
     connection.onreconnecting((error) => {
       const { ui } = payload;
@@ -59,5 +60,5 @@ export const subscribeToOperations = (connection, callback, payload) => (
     connection.invoke('SubscribeToOperations', { types: 'transaction' }).catch((error) => {
       reject(error);
     });
-  })
-);
+  }).finally(() => process.removeListener('SIGINT', exit));
+};
