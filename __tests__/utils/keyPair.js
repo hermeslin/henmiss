@@ -1,6 +1,16 @@
 import { getTezosKeyPair, validateMnemonic, validateTezosAddress } from '../../src/utils/keyPair';
+import wallets from './wallets.json';
 
 describe('generate key pair from mnemonic', () => {
+  // Throwaway wallets. The keys come from a separate Python program that follows
+  // BIP-39 and SLIP-0010, and AirGap (HD) and pytezos (legacy) give the same keys.
+  it.each(wallets)('matches other wallets for $derivationPath', ({
+    mnemonic, derivationPath, hd, legacy,
+  }) => {
+    expect(getTezosKeyPair(mnemonic, false, derivationPath)).toStrictEqual(hd);
+    expect(getTezosKeyPair(mnemonic, true)).toStrictEqual(legacy);
+  });
+
   it('gets the legace key pair', async () => {
     const isLegacy = true;
     const mnemonic = 'visa auction tourist fun task undo sudden pumpkin scrap beach left wet expand position pause soul sure correct apart wave reduce unaware confirm climb';
