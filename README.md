@@ -96,7 +96,7 @@ npm test        # run the tests, without the network
 npm run pack    # build one binary in dist for your system, needs Node.js 26
 ```
 
-To release, set the version and push the tag. GitHub Actions tests the code, builds the Linux binary and publishes the release.
+To release, add a section for the new version to [CHANGELOG.md](CHANGELOG.md) and commit it. Then set the version and push the tag. GitHub Actions tests the code, builds the Linux binary and publishes the release with the notes of that section.
 
 ```sh
 npm version minor

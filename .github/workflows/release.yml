@@ -1,4 +1,4 @@
-# Push a tag to release: npm version <version>, then git push --follow-tags.
+# To release, add the version to CHANGELOG.md, run npm version <version>, then git push --follow-tags.
 # The release stays a draft until every binary is in it.
 name: Release
 
@@ -11,14 +11,17 @@ permissions:
 
 env:
   GH_REPO: ${{ github.repository }}
-  GH_TOKEN: ${{ github.token }}
   TAG: ${{ github.ref_name }}
 
 jobs:
-  check-version:
+  check:
     runs-on: ubuntu-latest
+    outputs:
+      notes: ${{ steps.notes.outputs.notes }}
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
       - name: Check that the tag matches package.json
         run: |
           version="v$(jq -r .version package.json)"
@@ -26,22 +29,39 @@ jobs:
             echo "::error::The tag is $TAG, but package.json has $version."
             exit 1
           fi
+      - name: Read the notes of this version
+        id: notes
+        run: |
+          version="${TAG%%-*}"
+          notes=$(awk -v heading="## $version" '/^## /{found = $0 == heading; next} found' CHANGELOG.md)
+          if ! grep -q '[^[:space:]]' <<< "$notes"; then
+            echo "::error::CHANGELOG.md has no notes for $version."
+            exit 1
+          fi
+          # a random delimiter, so that the notes cannot end the value early
+          delimiter="notes_$(openssl rand -hex 8)"
+          printf '%s\n' "notes<<$delimiter" "$notes" "$delimiter" >> "$GITHUB_OUTPUT"
 
   test:
-    needs: check-version
+    needs: check
     uses: ./.github/workflows/test.yml
 
   draft:
-    needs: test
+    needs: [check, test]
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
-      - name: Create the draft with the changes since the last release
+      - name: Create the draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NOTES: ${{ needs.check.outputs.notes }}
         run: |
           case "$TAG" in *-*) prerelease=true ;; *) prerelease=false ;; esac
           gh release view "$TAG" || gh release create "$TAG" --verify-tag --draft \
-            --prerelease="$prerelease" --title "$TAG" --generate-notes --notes '## Run on Linux
+            --prerelease="$prerelease" --title "$TAG" --notes "$NOTES"'
+
+          ## Run on Linux
 
           ```sh
           tar -xzf henmiss-linux-x64.tar.gz
@@ -63,8 +83,10 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v6
-      - uses: actions/setup-node@v6
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           # the first version that can build a binary by itself is newer than 24
           node-version: 26
@@ -75,6 +97,7 @@ jobs:
           HENMISS: dist/henmiss
       - name: Upload the binary
         env:
+          GH_TOKEN: ${{ github.token }}
           NAME: ${{ matrix.name }}
         run: |
           tar -czf "$NAME.tar.gz" -C dist henmiss
@@ -88,3 +111,5 @@ jobs:
       contents: write
     steps:
       - run: gh release edit "$TAG" --draft=false
+        env:
+          GH_TOKEN: ${{ github.token }}
