@@ -1,4 +1,4 @@
-# Records the collect prompts up to the secret key. It buys nothing.
+# Records the collect prompts and a masked fake secret key. It buys nothing.
 # Run `npm run build`, then `vhs docs/collect.tape`. See https://github.com/charmbracelet/vhs
 Output docs/collect.gif
 Set FontSize 18
@@ -20,6 +20,9 @@ Sleep 1s
 Down
 Sleep 1s
 Enter
+Sleep 1s
+# Not a real key, and the tape never presses Enter after it
+Type "edskThisIsNotARealSecretKey"
 Sleep 3s
 Ctrl+C
 Sleep 1s
