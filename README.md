@@ -12,17 +12,7 @@ The HEN website closed in 2021, but its contract still works, and people still s
 
 ## Install
 
-Clone the repository, then use Node.js or Docker.
-
-### Node.js
-
-You need Node.js 22.22.2, 24.15 or 26, or a later release of those versions.
-
-```sh
-npm ci
-npm run build
-npm start -- --help
-```
+Clone the repository, then use Docker or Node.js.
 
 ### Docker
 
@@ -35,6 +25,16 @@ Or with Docker Compose:
 
 ```sh
 docker compose run --rm henmiss --help
+```
+
+### Node.js
+
+You need Node.js 22.22.2, 24.15 or 26, or a later release of those versions.
+
+```sh
+npm ci
+npm run build
+npm start -- --help
 ```
 
 The examples below use `npm start`. With Docker, replace it with `docker run --rm -it henmiss`.
