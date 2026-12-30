@@ -1,8 +1,7 @@
-import { mutez2Tez } from '../../src/utils/tezos.js';
+import { mutez2Tez } from '../../src/utils/tezos';
 
 describe('tezos useful utility', () => {
-  it('converts mutez to tez', async () => {
-    const tez = mutez2Tez(300000);
-    expect(0.3).toStrictEqual(tez);
+  it('converts mutez to tez', () => {
+    expect(mutez2Tez(300000)).toBe(0.3);
   });
 });

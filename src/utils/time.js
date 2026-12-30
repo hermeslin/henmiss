@@ -44,7 +44,10 @@ export const stopIndicator = (interval, clear = true) => {
   if (clear) {
     ui.updateBottomBar('');
   }
-  ui.close();
+  // Ctrl+C already closes the ui, and Node.js 24 throws when it is closed again
+  if (!ui.rl.closed) {
+    ui.close();
+  }
 };
 
 /**

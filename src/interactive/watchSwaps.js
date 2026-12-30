@@ -2,10 +2,10 @@ import inquirer from 'inquirer';
 import chalk from 'chalk';
 import moment from 'moment';
 import { parseSwapdata } from '../hen/format/operation';
-import { buildConnection, subscribeToOperations } from '../hen/subscription';
+import { buildConnection, subscribeToOperations, tzktEventUrl } from '../hen/subscription';
 import { startIndicator, stopIndicator } from '../utils/time';
 import { mutez2Tez } from '../utils/tezos';
-import { collect } from './collectSwap';
+import { collect, printCollectResult } from './collectSwap';
 
 /**
  *
@@ -14,7 +14,7 @@ import { collect } from './collectSwap';
  * @param {*} reject
  * @param {*} payload
  */
-const listSwapData = (message, resolve, reject, { ui, filter }) => {
+export const listSwapData = (message, resolve, reject, { ui, filter }) => {
   try {
     const { state, data } = message;
     ui.log.write(`${chalk.green('>>')} Latest block: ${state}`);
@@ -242,7 +242,7 @@ const watchSwaps = async () => {
   let connection;
 
   try {
-    connection = buildConnection();
+    connection = buildConnection(tzktEventUrl);
     await connection.start();
 
     // get target swap
@@ -251,15 +251,14 @@ const watchSwaps = async () => {
     stopIndicator({ ui, sratInterval });
 
     // collect swap
-    const { swapId, xtzPerObjkt: price } = swappedData;
+    const { marketplaceAddress, swapId, xtzPerObjkt: price } = swappedData;
     console.log(`${chalk.green('>>')} Catpure ${tokenId} latest swap, ${mutez2Tez(price)} tez, start sending the transaction.`);
-    const { operationHash } = await collect(swapId, price, secretKey);
+    const result = await collect({ marketplaceAddress, swapId, price }, secretKey);
 
-    if (operationHash === 'start-over') {
+    if (result.operationHash === 'start-over') {
       console.log(`${chalk.green('>>')} Stop watching.`);
     } else {
-      console.log(`${chalk.green('>>')} Hooray! You collect the Objekt(${tokenId}) successfully`);
-      console.log(`${chalk.green('>>')} Here is your tansaction information, https://tzkt.io/${operationHash}`);
+      printCollectResult(tokenId, result);
     }
 
     return 'done';

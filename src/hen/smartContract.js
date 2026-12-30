@@ -1,5 +1,8 @@
-import { setSigner } from '../utils/tezos';
 import config from '../config/index';
+import { wait } from '../utils/time';
+
+// milliseconds
+const POLL_INTERVAL = 2000;
 
 /**
  *
@@ -12,10 +15,11 @@ function HenException(message) {
 
 /**
  *
+ * @param {*} tezos
+ * @param {string} contractAddress
  * @returns
  */
-export const initCollectContract = async (tezos) => {
-  const contractAddress = config.hen.marketplaceAddress;
+export const initCollectContract = async (tezos, contractAddress) => {
   const contract = await tezos.contract.at(contractAddress);
 
   if (!Object.prototype.hasOwnProperty.call(contract.methods, 'collect')) {
@@ -33,12 +37,6 @@ export const initCollectContract = async (tezos) => {
  * @returns
  */
 export const sendCollectTransaction = async (contract, swapId, price) => {
-  const contractAddress = config.hen.marketplaceAddress;
-
-  if (!Object.prototype.hasOwnProperty.call(contract.methods, 'collect')) {
-    throw new HenException(`${contractAddress} not has collect method.`);
-  }
-
   const operation = await contract.methods.collect(parseFloat(swapId)).send({
     amount: parseFloat(price),
     mutez: true,
@@ -49,31 +47,36 @@ export const sendCollectTransaction = async (contract, swapId, price) => {
 };
 
 /**
- * number of confirmation to wait for
  *
- * @param {*} operation
- * @param {*} confirmation
- * @returns
+ * @param {string} operationHash
+ * @returns {boolean|null} whether the operation succeeded, or null while it is not in a block
  */
-export const confirmTransaction = async (operation, confirmation = 1) => {
-  await operation.confirmation(confirmation);
-  return operation.hash;
+const fetchOperationStatus = async (operationHash) => {
+  try {
+    const response = await fetch(`${config.tezos.tzktApiServer}/operations/${operationHash}/status`);
+    return response.status === 200 ? await response.json() : null;
+  } catch (error) {
+    // the transaction is already sent, so a network error must not look like a failed collect
+    return null;
+  }
 };
 
 /**
- * collect the swap
+ * Wait until the operation is in a block
  *
- * @param {*} swapId
- * @param {*} price
- * @param {*} secretKey
- * @returns {string} operation hash
+ * @param {string} operationHash
+ * @param {number} polls
+ * @returns {'applied'|'failed'|'unknown'}
  */
-export const collect = async (swapId, price, secretKey) => {
-  //
-  const tezos = await setSigner(secretKey);
-  const contract = await initCollectContract(tezos);
-  const operation = await sendCollectTransaction(contract, swapId, price);
-  const operationHash = await confirmTransaction(operation);
+export const confirmTransaction = async (operationHash, polls = 90) => {
+  const isApplied = await fetchOperationStatus(operationHash);
+  if (isApplied !== null) {
+    return isApplied ? 'applied' : 'failed';
+  }
+  if (polls <= 1) {
+    return 'unknown';
+  }
 
-  return operationHash;
+  await wait(POLL_INTERVAL);
+  return confirmTransaction(operationHash, polls - 1);
 };

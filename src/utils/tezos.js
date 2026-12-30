@@ -3,12 +3,14 @@ import { TezosToolkit } from '@taquito/taquito';
 import { InMemorySigner } from '@taquito/signer';
 import config from '../config/index';
 
+const MUTEZ_PER_TEZ = 1000000;
+
 /**
  *
  * @param {*} metez
  * @returns
  */
-export const mutez2Tez = (metez) => bigInt(metez) / config.tezos.numberOfMutez;
+export const mutez2Tez = (metez) => bigInt(metez) / MUTEZ_PER_TEZ;
 
 /**
  *

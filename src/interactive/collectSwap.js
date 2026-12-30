@@ -7,7 +7,7 @@ import {
   sendCollectTransaction,
   confirmTransaction,
 } from '../hen/smartContract';
-import { fetchObjktSwaps } from '../hen/graphql';
+import { fetchObjktSwaps } from '../hen/swaps';
 import collectableSwaps from './format/listFormat';
 import { startIndicator, stopIndicator } from '../utils/time';
 
@@ -40,8 +40,7 @@ const questionPrice = async (tokenId) => {
   const intervalId = startIndicator(`Fetching swap data.`);
 
   try {
-    const objktInfo = await fetchObjktSwaps(tokenId);
-    const swaps = collectableSwaps(objktInfo.swaps);
+    const swaps = collectableSwaps(await fetchObjktSwaps(tokenId));
 
     if (swaps.length <= 0) {
       swaps.push({
@@ -114,14 +113,14 @@ const questionSecretKey = async () => {
 
 /**
  *
- * @param {*} swapId
- * @param {*} price
+ * @param {{marketplaceAddress: string, swapId: string, price: string}} swap
  * @param {*} secretKey
- * @param {*} ui
- * @returns
+ * @returns {{operationHash: string, status: string}}
  */
-export const collect = async (swapId, price, secretKey) => {
+export const collect = async (swap, secretKey) => {
+  const { marketplaceAddress, swapId, price } = swap;
   const now = moment(new Date()).utc();
+  let operationHash;
   let indicatorIntervalId = null;
   indicatorIntervalId = startIndicator(`Prepare the signer`, now);
 
@@ -132,22 +131,13 @@ export const collect = async (swapId, price, secretKey) => {
 
     // get smart contract info
     indicatorIntervalId = startIndicator(`Initial the contract`, now);
-    const contract = await initCollectContract(Tezos);
+    const contract = await initCollectContract(Tezos, marketplaceAddress);
     stopIndicator(indicatorIntervalId, false);
 
     // send the transaction
     indicatorIntervalId = startIndicator(`Sending the transaction`, now);
-    const operation = await sendCollectTransaction(contract, swapId, price);
+    ({ hash: operationHash } = await sendCollectTransaction(contract, swapId, price));
     stopIndicator(indicatorIntervalId, false);
-
-    // number of confirmation to wait for
-    indicatorIntervalId = startIndicator(`Confirming the transaction`, now);
-    const operationHash = await confirmTransaction(operation);
-    stopIndicator(indicatorIntervalId);
-
-    return {
-      operationHash,
-    };
   } catch (error) {
     stopIndicator(indicatorIntervalId);
 
@@ -165,7 +155,7 @@ export const collect = async (swapId, price, secretKey) => {
     ]);
 
     if (answer.sendTransactionAgain === true) {
-      const sednAgain = await collect(swapId, price, secretKey);
+      const sednAgain = await collect(swap, secretKey);
       return sednAgain;
     }
 
@@ -173,6 +163,32 @@ export const collect = async (swapId, price, secretKey) => {
       operationHash: 'start-over',
     };
   }
+
+  // outside the try block, because sending again after this point could pay twice
+  indicatorIntervalId = startIndicator(`Confirming the transaction`, now);
+  const status = await confirmTransaction(operationHash);
+  stopIndicator(indicatorIntervalId);
+
+  return {
+    operationHash,
+    status,
+  };
+};
+
+/**
+ *
+ * @param {string} tokenId
+ * @param {{operationHash: string, status: string}} result
+ */
+export const printCollectResult = (tokenId, { operationHash, status }) => {
+  const messages = {
+    applied: `${chalk.green('>>')} Hooray! You collect the Objekt(${tokenId}) successfully`,
+    failed: `${chalk.red('>>')} The transaction failed, you did not collect the Objekt(${tokenId})`,
+    unknown: `${chalk.yellow('>>')} The transaction is sent but not confirmed yet, check it before you collect again`,
+  };
+
+  console.log(messages[status]);
+  console.log(`${chalk.green('>>')} Here is your tansaction information, https://tzkt.io/${operationHash}`);
 };
 
 /**
@@ -194,16 +210,15 @@ const collectSwap = async () => {
   const { secretKey } = await questionSecretKey();
 
   // send the transaction
-  const [swapId, price] = swapData.split(':');
-  const { operationHash } = await collect(swapId, price, secretKey);
-  if (operationHash === 'start-over') {
+  const result = await collect(swapData, secretKey);
+  if (result.operationHash === 'start-over') {
     const collectStartOver = await collectSwap();
     return collectStartOver;
   }
 
   return {
     tokenId,
-    operationHash,
+    ...result,
   };
 };
 
@@ -212,10 +227,7 @@ const collectSwap = async () => {
  */
 export default async () => {
   const result = await collectSwap();
-  const { tokenId, operationHash } = result;
-
-  console.log(`${chalk.green('>>')} Hooray! You collect the Objekt(${tokenId}) successfully`);
-  console.log(`${chalk.green('>>')} Here is your tansaction information, https://tzkt.io/${operationHash}`);
+  printCollectResult(result.tokenId, result);
 
   return 'done';
 };

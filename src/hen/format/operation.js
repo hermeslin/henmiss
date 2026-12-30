@@ -1,5 +1,5 @@
-import { mutez2Tez } from '../../utils/tezos';
 import config from '../../config';
+import { isObjkt } from '../swaps';
 
 /**
  *
@@ -16,8 +16,9 @@ export const parseSwapdata = (operations) => (
       return false;
     }
 
-    return target.address === config.hen.marketplaceAddress
+    return Object.values(config.hen.marketplaces).includes(target.address)
       && parameter.entrypoint === 'swap'
+      && isObjkt(parameter.value)
       && status === 'applied'
       && diffs[0]?.path === 'swaps'
       && diffs[0]?.action === 'add_key';
@@ -27,7 +28,7 @@ export const parseSwapdata = (operations) => (
         entrypoint,
         value: { objkt_id: objktId },
       },
-      status, diffs, timestamp,
+      status, diffs, timestamp, target,
     } = operation;
     const {
       content: {
@@ -41,6 +42,7 @@ export const parseSwapdata = (operations) => (
 
     return {
       entrypoint,
+      marketplaceAddress: target.address,
       objktId,
       status,
       swapId: key,

@@ -2,7 +2,7 @@ module.exports = {
   "parser": "@babel/eslint-parser",
   "env": {
     "es6": true,
-    "mocha": true
+    "node": true
   },
   "extends": [
     "airbnb-base",
@@ -13,6 +13,7 @@ module.exports = {
   ],
   "globals": {
     "Atomics": "readonly",
+    "fetch": "readonly",
     "SharedArrayBuffer": "readonly"
   },
   "parserOptions": {
@@ -21,6 +22,8 @@ module.exports = {
   },
   "rules": {
     "jest/require-hook": "off",
+    "jest/prefer-expect-assertions": "off",
+    "jest/no-hooks": "off",
     "no-plusplus": [
       "error",
       {
