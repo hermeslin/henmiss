@@ -1,6 +1,6 @@
 {
   "name": "henmiss",
-  "version": "2.0.0",
+  "version": "2.0.0-rc.1",
   "description": "Collect and watch hic et nunc (HEN) Objkts on Tezos from your terminal",
   "keywords": [
     "cli",
