@@ -33,7 +33,6 @@ You need Node.js 22.22.2, 24.15 or 26, or a later release of those versions.
 
 ```sh
 npm ci
-npm run build
 npm start -- --help
 ```
 
@@ -92,9 +91,8 @@ If you upgrade from version 1, delete your old `.env`. Its servers are gone.
 ## Develop
 
 ```sh
-npm run dev collect   # run from the source code
-npm run lint          # check the style and the types
-npm test              # run the tests, without the network
+npm run lint    # check the style and the types
+npm test        # run the tests, without the network
 ```
 
 ## License

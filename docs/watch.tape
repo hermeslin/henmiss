@@ -1,5 +1,5 @@
 # Records the watch prompts and the blocks that follow.
-# Run `npm run build`, then `vhs docs/watch.tape`. See https://github.com/charmbracelet/vhs
+# Run `npm ci`, then `vhs docs/watch.tape`. See https://github.com/charmbracelet/vhs
 Output docs/watch.gif
 Set FontSize 18
 Set Width 1200

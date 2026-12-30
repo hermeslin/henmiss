@@ -1,5 +1,5 @@
 # Records the collect prompts and a masked fake secret key. It buys nothing.
-# Run `npm run build`, then `vhs docs/collect.tape`. See https://github.com/charmbracelet/vhs
+# Run `npm ci`, then `vhs docs/collect.tape`. See https://github.com/charmbracelet/vhs
 Output docs/collect.gif
 Set FontSize 18
 Set Width 1200
