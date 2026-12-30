@@ -93,6 +93,14 @@ If you upgrade from version 1, delete your old `.env`. Its servers are gone.
 ```sh
 npm run lint    # check the style and the types
 npm test        # run the tests, without the network
+npm run pack    # build one binary in dist for your system, needs Node.js 26
+```
+
+To release, set the version and push the tag. GitHub Actions tests the code, builds the Linux binary and publishes the release.
+
+```sh
+npm version minor
+git push --follow-tags
 ```
 
 ## License

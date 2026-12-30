@@ -1,0 +1,90 @@
+# Push a tag to release: npm version <version>, then git push --follow-tags.
+# The release stays a draft until every binary is in it.
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+env:
+  GH_REPO: ${{ github.repository }}
+  GH_TOKEN: ${{ github.token }}
+  TAG: ${{ github.ref_name }}
+
+jobs:
+  check-version:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - name: Check that the tag matches package.json
+        run: |
+          version="v$(jq -r .version package.json)"
+          if [ "$TAG" != "$version" ]; then
+            echo "::error::The tag is $TAG, but package.json has $version."
+            exit 1
+          fi
+
+  test:
+    needs: check-version
+    uses: ./.github/workflows/test.yml
+
+  draft:
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Create the draft with the changes since the last release
+        run: |
+          case "$TAG" in *-*) prerelease=true ;; *) prerelease=false ;; esac
+          gh release view "$TAG" || gh release create "$TAG" --verify-tag --draft \
+            --prerelease="$prerelease" --title "$TAG" --generate-notes --notes '## Run on Linux
+
+          ```sh
+          tar -xzf henmiss-linux-x64.tar.gz
+          ./henmiss --help
+          ```
+
+          The `.sha256` file has the checksum: `sha256sum -c henmiss-linux-x64.tar.gz.sha256`'
+
+  pack:
+    needs: draft
+    strategy:
+      matrix:
+        include:
+          - os: ubuntu-latest
+            name: henmiss-linux-x64
+          # TODO: macOS. The binary needs a signature after the build: codesign --sign - dist/henmiss
+          # TODO: Windows. The binary needs the .exe extension, and test/bundle.ts needs another terminal than script.
+    runs-on: ${{ matrix.os }}
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          # the first version that can build a binary by itself is newer than 24
+          node-version: 26
+      - run: npm ci
+      - run: npm run pack
+      - run: npm run test:bundle
+        env:
+          HENMISS: dist/henmiss
+      - name: Upload the binary
+        env:
+          NAME: ${{ matrix.name }}
+        run: |
+          tar -czf "$NAME.tar.gz" -C dist henmiss
+          sha256sum "$NAME.tar.gz" > "$NAME.tar.gz.sha256"
+          gh release upload "$TAG" "$NAME.tar.gz" "$NAME.tar.gz.sha256" --clobber
+
+  publish:
+    needs: pack
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - run: gh release edit "$TAG" --draft=false
