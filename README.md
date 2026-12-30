@@ -61,11 +61,13 @@ Collect the Objkt
 ```sh
 yarn prod collect
 ```
+![The collect command lists the swaps of an Objkt on both marketplaces](docs/collect.gif)
 
 Watch the swapped Objkt
 ```sh
 yarn prod watch
 ```
+![The watch command prints each new block](docs/watch.gif)
 
 ## Development
 ```sh
