@@ -2,7 +2,7 @@ import inquirer from 'inquirer';
 import chalk from 'chalk';
 import moment from 'moment';
 import { parseSwapdata } from '../hen/format/operation';
-import { buildConnection, subscribeToOperations } from '../hen/subscription';
+import { buildConnection, subscribeToOperations, tzktEventUrl } from '../hen/subscription';
 import { startIndicator, stopIndicator } from '../utils/time';
 import { mutez2Tez } from '../utils/tezos';
 import { collect } from './collectSwap';
@@ -242,7 +242,7 @@ const watchSwaps = async () => {
   let connection;
 
   try {
-    connection = buildConnection();
+    connection = buildConnection(tzktEventUrl);
     await connection.start();
 
     // get target swap

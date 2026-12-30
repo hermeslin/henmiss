@@ -1,8 +1,10 @@
 # henmiss
 Help you collect NTFs on HEN smoothly
 
+henmiss reads the open swaps of HEN Objkts on two marketplace contracts, hic et nunc and [Teia](https://teia.art). The HEN website closed in 2021, but its contract still works. Most new swaps are on Teia.
+
 ## Installation
-Copy `.env-example` to `.env` file and then change the values if you want.
+Copy `.env.example` to `.env` and then change the values if you want. If you have a `.env` from version 1.0.3 or earlier, copy the file again, because the old servers are gone.
 
 ### docker
 ```sh
@@ -35,9 +37,11 @@ docker compose run henmiss --help
 ```
 
 ### NodeJs
+henmiss needs Node.js 22 or later. It is tested on Node.js 22, 24 and 26.
+
 ```sh
 ## install dependencies
-yarn intall
+yarn install
 
 ## build the package
 yarn build
@@ -61,4 +65,16 @@ yarn prod collect
 Watch the swapped Objkt
 ```sh
 yarn prod watch
+```
+
+## Development
+```sh
+## run from the source code
+yarn dev watch
+
+## check the code style
+yarn lint
+
+## run the tests, they do not use the network
+yarn test
 ```

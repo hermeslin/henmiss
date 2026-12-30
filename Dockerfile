@@ -1,4 +1,4 @@
-FROM node:14.18.1-alpine3.14 as builder
+FROM node:24-alpine AS builder
 
 ## cpu type
 ARG arch
@@ -25,7 +25,7 @@ RUN if [ "${arch}" = "arm64" ]; \
     fi
 
 ## make minimum runtime stage
-FROM alpine:3.14
+FROM alpine:3.23
 
 COPY --from=builder "/root/henmiss/release/henmiss" "/henmiss/henmiss"
 COPY --from=builder "/root/henmiss/.env" "/henmiss/.env"
