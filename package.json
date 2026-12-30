@@ -31,7 +31,7 @@
   },
   "homepage": "https://github.com/hermeslin/henmiss#readme",
   "engines": {
-    "node": ">= 14"
+    "node": ">= 22"
   },
   "bin": {
     "henmiss": "./dist/index.js"
@@ -63,7 +63,6 @@
     "inquirer": "^8.2.0",
     "moment": "^2.29.1",
     "moment-timezone": "^0.5.33",
-    "node-fetch": "^2.6.5",
     "tweetnacl": "^1.0.3"
   },
   "devDependencies": {

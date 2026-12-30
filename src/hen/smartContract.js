@@ -1,6 +1,3 @@
-import { setSigner } from '../utils/tezos';
-import config from '../config/index';
-
 /**
  *
  * @param {*} message
@@ -12,10 +9,11 @@ function HenException(message) {
 
 /**
  *
+ * @param {*} tezos
+ * @param {string} contractAddress
  * @returns
  */
-export const initCollectContract = async (tezos) => {
-  const contractAddress = config.hen.marketplaceAddress;
+export const initCollectContract = async (tezos, contractAddress) => {
   const contract = await tezos.contract.at(contractAddress);
 
   if (!Object.prototype.hasOwnProperty.call(contract.methods, 'collect')) {
@@ -33,12 +31,6 @@ export const initCollectContract = async (tezos) => {
  * @returns
  */
 export const sendCollectTransaction = async (contract, swapId, price) => {
-  const contractAddress = config.hen.marketplaceAddress;
-
-  if (!Object.prototype.hasOwnProperty.call(contract.methods, 'collect')) {
-    throw new HenException(`${contractAddress} not has collect method.`);
-  }
-
   const operation = await contract.methods.collect(parseFloat(swapId)).send({
     amount: parseFloat(price),
     mutez: true,
@@ -58,22 +50,4 @@ export const sendCollectTransaction = async (contract, swapId, price) => {
 export const confirmTransaction = async (operation, confirmation = 1) => {
   await operation.confirmation(confirmation);
   return operation.hash;
-};
-
-/**
- * collect the swap
- *
- * @param {*} swapId
- * @param {*} price
- * @param {*} secretKey
- * @returns {string} operation hash
- */
-export const collect = async (swapId, price, secretKey) => {
-  //
-  const tezos = await setSigner(secretKey);
-  const contract = await initCollectContract(tezos);
-  const operation = await sendCollectTransaction(contract, swapId, price);
-  const operationHash = await confirmTransaction(operation);
-
-  return operationHash;
 };

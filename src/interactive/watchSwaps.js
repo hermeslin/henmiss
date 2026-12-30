@@ -251,9 +251,9 @@ const watchSwaps = async () => {
     stopIndicator({ ui, sratInterval });
 
     // collect swap
-    const { swapId, xtzPerObjkt: price } = swappedData;
+    const { marketplaceAddress, swapId, xtzPerObjkt: price } = swappedData;
     console.log(`${chalk.green('>>')} Catpure ${tokenId} latest swap, ${mutez2Tez(price)} tez, start sending the transaction.`);
-    const { operationHash } = await collect(swapId, price, secretKey);
+    const { operationHash } = await collect({ marketplaceAddress, swapId, price }, secretKey);
 
     if (operationHash === 'start-over') {
       console.log(`${chalk.green('>>')} Stop watching.`);

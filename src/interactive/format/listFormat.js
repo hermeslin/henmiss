@@ -1,47 +1,35 @@
 import bigInt from 'big-integer';
 import { mutez2Tez } from '../../utils/tezos';
+import config from '../../config';
 
 /**
- * Foramt collectable swap data
+ *
+ * @param {string} marketplaceAddress
+ * @returns {string}
+ */
+const marketplaceName = (marketplaceAddress) => (
+  Object.entries(config.hen.marketplaces)
+    .find(([, address]) => address === marketplaceAddress)[0]
+);
+
+/**
+ * Format collectable swap data, cheapest first
  *
  * @param {array} swaps
  * @returns {array}
  */
-export default (swaps) => {
-  // order by status, price
-  const collectSwaps = swaps
-    .sort((a, b) => {
-      const status = parseInt(a.status, 10) - parseInt(b.status, 10);
-      const price = bigInt(a.price).subtract(b.price);
-      return status || price;
-    })
+export default (swaps) => (
+  [...swaps]
+    .sort((a, b) => bigInt(a.price).compare(b.price))
     .map((swap) => {
       const {
-        id,
-        price,
-        creator: {
-          address,
-          name,
-        },
-        timestamp,
-        status,
+        marketplaceAddress, price, amount, seller,
       } = swap;
 
-      let list = {
-        name: `${mutez2Tez(price)} TEZ, from ${(name !== '') ? name : address}, at ${timestamp}`,
-        value: `${id}:${price}`,
+      return {
+        name: `${mutez2Tez(price)} TEZ, ${amount} ed., from ${seller}, on ${marketplaceName(marketplaceAddress)}`,
+        value: swap,
         short: `${mutez2Tez(price)} TEZ`,
       };
-
-      if (status !== 0) {
-        list = {
-          ...list,
-          disabled: (status === 1) ? 'finished swap' : 'canceled swap',
-        };
-      }
-
-      return list;
-    });
-
-  return collectSwaps;
-};
+    })
+);

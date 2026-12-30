@@ -13,6 +13,7 @@ module.exports = {
   ],
   "globals": {
     "Atomics": "readonly",
+    "fetch": "readonly",
     "SharedArrayBuffer": "readonly"
   },
   "parserOptions": {

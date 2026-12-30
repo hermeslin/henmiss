@@ -7,7 +7,7 @@ import {
   sendCollectTransaction,
   confirmTransaction,
 } from '../hen/smartContract';
-import { fetchObjktSwaps } from '../hen/graphql';
+import { fetchObjktSwaps } from '../hen/swaps';
 import collectableSwaps from './format/listFormat';
 import { startIndicator, stopIndicator } from '../utils/time';
 
@@ -40,8 +40,7 @@ const questionPrice = async (tokenId) => {
   const intervalId = startIndicator(`Fetching swap data.`);
 
   try {
-    const objktInfo = await fetchObjktSwaps(tokenId);
-    const swaps = collectableSwaps(objktInfo.swaps);
+    const swaps = collectableSwaps(await fetchObjktSwaps(tokenId));
 
     if (swaps.length <= 0) {
       swaps.push({
@@ -114,13 +113,12 @@ const questionSecretKey = async () => {
 
 /**
  *
- * @param {*} swapId
- * @param {*} price
+ * @param {{marketplaceAddress: string, swapId: string, price: string}} swap
  * @param {*} secretKey
- * @param {*} ui
  * @returns
  */
-export const collect = async (swapId, price, secretKey) => {
+export const collect = async (swap, secretKey) => {
+  const { marketplaceAddress, swapId, price } = swap;
   const now = moment(new Date()).utc();
   let indicatorIntervalId = null;
   indicatorIntervalId = startIndicator(`Prepare the signer`, now);
@@ -132,7 +130,7 @@ export const collect = async (swapId, price, secretKey) => {
 
     // get smart contract info
     indicatorIntervalId = startIndicator(`Initial the contract`, now);
-    const contract = await initCollectContract(Tezos);
+    const contract = await initCollectContract(Tezos, marketplaceAddress);
     stopIndicator(indicatorIntervalId, false);
 
     // send the transaction
@@ -165,7 +163,7 @@ export const collect = async (swapId, price, secretKey) => {
     ]);
 
     if (answer.sendTransactionAgain === true) {
-      const sednAgain = await collect(swapId, price, secretKey);
+      const sednAgain = await collect(swap, secretKey);
       return sednAgain;
     }
 
@@ -194,8 +192,7 @@ const collectSwap = async () => {
   const { secretKey } = await questionSecretKey();
 
   // send the transaction
-  const [swapId, price] = swapData.split(':');
-  const { operationHash } = await collect(swapId, price, secretKey);
+  const { operationHash } = await collect(swapData, secretKey);
   if (operationHash === 'start-over') {
     const collectStartOver = await collectSwap();
     return collectStartOver;
