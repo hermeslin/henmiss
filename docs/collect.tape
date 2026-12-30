@@ -6,7 +6,7 @@ Set Width 1200
 Set Height 420
 Set TypingSpeed 80ms
 
-Type "yarn -s prod collect"
+Type "yarn -s start collect"
 Enter
 Sleep 3s
 Type "159"

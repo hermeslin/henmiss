@@ -5,7 +5,7 @@ Set FontSize 18
 Set Width 1200
 Set Height 420
 
-Type "yarn -s prod watch"
+Type "yarn -s start watch"
 Enter
 Sleep 3s
 Enter
