@@ -1,86 +1,52 @@
 {
   "name": "henmiss",
-  "version": "1.0.3",
-  "description": "HENMISS\n Your salvation when wallet always fail to connect",
-  "main": "./src/index.js",
-  "scripts": {
-    "clean:build": "rimraf dist",
-    "clean:coverage": "rimraf coverage",
-    "clean:release": "rimraf release",
-    "clean": "yarn clean:build && yarn clean:coverage && yarn clean:release",
-    "clean:all": "yarn clean && rimraf node_modules",
-    "lint": "eslint ./src/**",
-    "test": "cross-env NODE_ENV=testing NODE_PATH=./src jest",
-    "test:coverage": "yarn test --coverage",
-    "build": "yarn clean:build && yarn test && cross-env BABEL_ENV=production babel src --out-dir dist",
-    "build:minify": "yarn clean:build && yarn test && cross-env BABEL_ENV=production babel src --out-dir dist --presets minify",
-    "dev": "npx babel-node ./src/index.js",
-    "prod": "cross-env NODE_ENV=production node ./dist/index.js",
-    "pack:alpine": "yarn build:minify && yarn pkg ./dist/index.js --targets node14-alpine-x64 -o ./release/henmiss",
-    "pack:alpine:arm64": "yarn build:minify && yarn pkg ./dist/index.js --targets node14-alpine-arm64 -o ./release/henmiss",
-    "pack:all": "yarn build:minify && yarn clean:release && yarn pkg ./dist/index.js --targets node14-linux-x64,node14-macos-x64,node14-win-x64,node14-linux-arm64,node14-macos-arm64,node14-win-arm64 -o ./release/henmiss"
-  },
+  "version": "2.0.0",
+  "description": "Collect and watch hic et nunc (HEN) Objkts on Tezos from your terminal",
+  "keywords": [
+    "cli",
+    "hen",
+    "hic-et-nunc",
+    "nft",
+    "objkt",
+    "teia",
+    "tezos"
+  ],
+  "homepage": "https://github.com/hermeslin/henmiss#readme",
+  "bugs": "https://github.com/hermeslin/henmiss/issues",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/hermeslin/henmiss.git"
   },
-  "author": "hermes",
   "license": "MIT",
-  "bugs": {
-    "url": "https://github.com/hermeslin/henmiss/issues"
-  },
-  "homepage": "https://github.com/hermeslin/henmiss#readme",
+  "author": "hermes",
+  "type": "module",
+  "bin": "dist/henmiss.mjs",
+  "files": [
+    "dist/henmiss.mjs"
+  ],
   "engines": {
-    "node": ">= 14"
+    "node": "^22.22.2 || ^24.15.0 || >=26"
   },
-  "bin": {
-    "henmiss": "./dist/index.js"
-  },
-  "jest": {
-    "verbose": true,
-    "collectCoverageFrom": [
-      "src/**/*.js",
-      "!**/node_modules /**",
-      "!**/vendor/**"
-    ]
+  "scripts": {
+    "build": "node scripts/build.ts",
+    "lint": "eslint . && tsc",
+    "pack": "npm run build && node --build-sea sea.json",
+    "start": "node src/index.ts",
+    "test": "node --test \"test/*.test.ts\"",
+    "test:bundle": "node --test test/bundle.ts"
   },
   "dependencies": {
-    "@microsoft/signalr": "^5.0.11",
-    "@starcoin/stc-hdkey": "^0.3.0",
-    "@taquito/signer": "^10.1.3",
-    "@taquito/taquito": "^10.2.0",
-    "@taquito/utils": "^10.1.3",
-    "big-integer": "^1.6.49",
-    "bip39": "^3.0.4",
-    "blakejs": "^1.1.1",
-    "buffer-to-uint8array": "^1.1.0",
-    "chalk": "^4.1.2",
-    "commander": "^8.2.0",
-    "dotenv": "^10.0.0",
-    "inquirer": "^8.2.0",
-    "moment": "^2.29.1",
-    "moment-timezone": "^0.5.33",
-    "node-fetch": "^2.6.5",
-    "tweetnacl": "^1.0.3"
+    "@inquirer/prompts": "^10.0.3",
+    "@microsoft/signalr": "^11.0.0",
+    "@taquito/signer": "^25.2.0",
+    "@taquito/taquito": "^25.2.0",
+    "commander": "^15.1.0"
   },
   "devDependencies": {
-    "@babel/cli": "^7.11.6",
-    "@babel/core": "^7.11.6",
-    "@babel/eslint-parser": "^7.15.8",
-    "@babel/node": "^7.10.5",
-    "@babel/plugin-proposal-class-properties": "^7.10.4",
-    "@babel/preset-env": "^7.11.5",
-    "@babel/register": "^7.11.5",
-    "babel-jest": "^27.2.5",
-    "babel-preset-minify": "^0.5.1",
-    "cross-env": "^7.0.2",
-    "eslint": "^8.0.1",
-    "eslint-config-airbnb-base": "^14.2.0",
-    "eslint-plugin-import": "^2.22.1",
-    "eslint-plugin-jest": "^25.2.1",
-    "jest": "^27.2.5",
-    "lint-staged": "^11.2.3",
-    "pkg": "^5.3.3",
-    "rimraf": "^3.0.2"
+    "@types/node": "^22.0.0",
+    "esbuild": "^0.28.2",
+    "eslint": "^10.17.0",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.79.0"
   }
 }
