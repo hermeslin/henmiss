@@ -12,7 +12,6 @@ dotenv.config();
 export default {
   tezos: {
     rpcNode: process.env.TEZOS_RPC_NODE,
-    numberOfMutez: process.env.TEZOS_NUMBER_OF_MUTEZ,
     tzktEventUrl: process.env.TEZOS_TZKT_EVENT_URL,
   },
   hen: {

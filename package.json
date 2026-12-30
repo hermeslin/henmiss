@@ -9,8 +9,8 @@
     "clean:release": "rimraf release",
     "clean": "yarn clean:build && yarn clean:coverage && yarn clean:release",
     "clean:all": "yarn clean && rimraf node_modules",
-    "lint": "eslint ./src/**",
-    "test": "cross-env NODE_ENV=testing NODE_PATH=./src jest",
+    "lint": "eslint src __tests__",
+    "test": "cross-env NODE_ENV=testing NODE_PATH=./src DOTENV_CONFIG_PATH=.env.example jest",
     "test:coverage": "yarn test --coverage",
     "build": "yarn clean:build && yarn test && cross-env BABEL_ENV=production babel src --out-dir dist",
     "build:minify": "yarn clean:build && yarn test && cross-env BABEL_ENV=production babel src --out-dir dist --presets minify",
@@ -38,9 +38,12 @@
   },
   "jest": {
     "verbose": true,
+    "setupFiles": [
+      "dotenv/config"
+    ],
     "collectCoverageFrom": [
       "src/**/*.js",
-      "!**/node_modules /**",
+      "!**/node_modules/**",
       "!**/vendor/**"
     ]
   },

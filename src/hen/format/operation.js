@@ -1,4 +1,3 @@
-import { mutez2Tez } from '../../utils/tezos';
 import config from '../../config';
 
 /**
