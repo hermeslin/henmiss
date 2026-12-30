@@ -10,13 +10,14 @@ export const { tzktEventUrl } = config.tezos;
 
 /**
  *
+ * @param {string} url
  * @returns
  */
-export const buildConnection = () => {
+export const buildConnection = (url = tzktEventUrl) => {
   const connection = new HubConnectionBuilder()
     .configureLogging(LogLevel.None)
     .withAutomaticReconnect()
-    .withUrl(tzktEventUrl)
+    .withUrl(url)
     .build();
   return connection;
 };
