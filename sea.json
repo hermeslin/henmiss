@@ -1,0 +1,6 @@
+{
+  "main": "dist/henmiss.mjs",
+  "mainFormat": "module",
+  "output": "dist/henmiss",
+  "disableExperimentalSEAWarning": true
+}

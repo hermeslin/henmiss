@@ -20,18 +20,20 @@
   "license": "MIT",
   "author": "hermes",
   "type": "module",
-  "bin": "dist/index.js",
+  "bin": "dist/henmiss.mjs",
   "files": [
-    "dist"
+    "dist/henmiss.mjs"
   ],
   "engines": {
     "node": "^22.22.2 || ^24.15.0 || >=26"
   },
   "scripts": {
-    "build": "tsc -p tsconfig.build.json",
+    "build": "node scripts/build.ts",
     "lint": "eslint . && tsc",
+    "pack": "npm run build && node --build-sea sea.json",
     "start": "node src/index.ts",
-    "test": "node --test \"test/*.test.ts\""
+    "test": "node --test \"test/*.test.ts\"",
+    "test:bundle": "node --test test/bundle.ts"
   },
   "dependencies": {
     "@inquirer/prompts": "^10.0.3",
@@ -42,6 +44,7 @@
   },
   "devDependencies": {
     "@types/node": "^22.0.0",
+    "esbuild": "^0.28.2",
     "eslint": "^10.17.0",
     "typescript": "^6.0.3",
     "typescript-eslint": "^8.79.0"

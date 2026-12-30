@@ -1,19 +1,15 @@
 #!/usr/bin/env node
-import { readFileSync } from 'node:fs';
 import { program } from 'commander';
+import packageJson from '../package.json' with { type: 'json' };
 import collectSwap from './interactive/collectSwap.ts';
 import getKeyPair from './interactive/getKeyPair.ts';
 import watchSwaps from './interactive/watchSwaps.ts';
 import { printError } from './utils/terminal.ts';
 
-const { version, description } = JSON.parse(
-  readFileSync(new URL('../package.json', import.meta.url), 'utf8'),
-) as { version: string; description: string };
-
 // Node.js ignores Ctrl+C without a listener when it is the first process of a container
 process.once('SIGINT', () => process.exit(130));
 
-program.name('henmiss').version(version).description(description);
+program.name('henmiss').version(packageJson.version).description(packageJson.description);
 program.hook('preAction', () => {
   if (!process.stdin.isTTY) {
     throw new Error('henmiss asks questions, so run it in a terminal. With Docker, add -it.');
