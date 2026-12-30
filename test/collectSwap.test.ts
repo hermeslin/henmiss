@@ -3,8 +3,9 @@ import { afterEach, beforeEach, describe, it, mock } from 'node:test';
 import { TezosToolkit } from '@taquito/taquito';
 import { MARKETPLACES } from '../src/config.ts';
 import type { Swap } from '../src/hen/swaps.ts';
-import { collect, formatSwap } from '../src/interactive/collectSwap.ts';
-import { SELLER } from './tzkt.ts';
+import collectSwap, { collect } from '../src/interactive/collectSwap.ts';
+import { answer, DOWN } from './prompts.ts';
+import { SELLER, swapRow } from './tzkt.ts';
 import wallets from './wallets.json' with { type: 'json' };
 
 const swap: Swap = {
@@ -19,10 +20,8 @@ const connectNode = (inject = () => Promise.resolve({ hash: 'opHash' })) => {
     at: (address: string) => Promise.resolve({
       methodsObject: {
         collect: (id: number) => ({
-          send: ({ amount, mutez }: { amount: number; mutez: boolean }) => {
-            transactions.push({
-              address, id, amount, mutez,
-            });
+          send: (options: object) => {
+            transactions.push({ address, id, ...options });
             return inject();
           },
         }),
@@ -67,7 +66,7 @@ describe('collect a swap', () => {
 
       assert.deepEqual(await finish(collect({ ...swap, marketplace }, secretKey)), { hash: 'opHash', status: 'applied' });
       assert.deepEqual(transactions, [{
-        address: MARKETPLACES[marketplace], id: 246454, amount: 6660000, mutez: true,
+        address: MARKETPLACES[marketplace], id: 246454, amount: 6660000, mutez: true, storageLimit: 350,
       }]);
     });
   }
@@ -116,6 +115,52 @@ describe('collect a swap', () => {
   });
 });
 
-it('shows the price, the seller and the marketplace in the menu', () => {
-  assert.equal(formatSwap(swap), `6.66 TEZ, 10 ed., from ${SELLER}, on Teia`);
+describe('collect questions', () => {
+  afterEach(() => { mock.restoreAll(); });
+
+  /** Two swaps on HEN and the final status of the transaction. */
+  const serveTzkt = (isApplied: boolean) => {
+    mock.method(globalThis, 'fetch', (url: string) => Promise.resolve(Response.json(
+      url.endsWith('/status') ? isApplied : url.includes(MARKETPLACES.HEN)
+        ? [swapRow('11', { xtz_per_objkt: '2000000' }), swapRow('12', { xtz_per_objkt: '3500000' })]
+        : [],
+    )));
+  };
+  const chooseSecond: [string, string][] = [
+    ['want to buy', '605576'], ['would you prefer', DOWN + DOWN], ['Secret Key', secretKey],
+  ];
+
+  it('buys the swap that the user chooses', async () => {
+    const transactions = connectNode();
+    serveTzkt(true);
+
+    const { screen } = await answer(collectSwap, chooseSecond);
+
+    assert.deepEqual(transactions, [{
+      address: MARKETPLACES.HEN, id: 12, amount: 3500000, mutez: true, storageLimit: 350,
+    }]);
+    assert.ok(screen.includes(`3.5 TEZ, 1 ed., from ${SELLER}, on HEN`));
+    assert.ok(screen.includes('https://tzkt.io/opHash'));
+    assert.ok(screen.includes('Hooray!'));
+    assert.ok(!screen.includes(secretKey));
+  });
+
+  it('says that the transaction failed', async () => {
+    connectNode();
+    serveTzkt(false);
+
+    const { screen } = await answer(collectSwap, chooseSecond);
+
+    assert.ok(screen.includes('The transaction failed'));
+    assert.ok(!screen.includes('Hooray!'));
+  });
+
+  it('does not send again when the user only presses Enter', async () => {
+    const transactions = connectNode(() => Promise.reject(new Error('socket hang up')));
+
+    const { result } = await answer(() => collect(swap, secretKey), [['Send it again?', '']]);
+
+    assert.equal(result, undefined);
+    assert.equal(transactions.length, 1);
+  });
 });

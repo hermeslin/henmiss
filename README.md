@@ -80,7 +80,7 @@ Enter your mnemonic, wallet type and address. henmiss prints the secret key only
 
 ## Settings
 
-henmiss works without settings. To use other servers, set these variables in your shell or in a `.env` file next to `package.json`. `docker run` needs `--env-file .env` to read the file.
+henmiss works without settings. To use other servers, set these variables in your shell or in a `.env` file in the folder where you run henmiss. `docker run` needs `--env-file .env` to read the file.
 
 | Variable | Default |
 |---|---|

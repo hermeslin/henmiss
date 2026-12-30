@@ -1,5 +1,5 @@
 import { styleText } from 'node:util';
-import { input, password, select } from '@inquirer/prompts';
+import { input, select } from '@inquirer/prompts';
 import {
   DEFAULT_DERIVATION_PATH,
   getHdKeyPair,
@@ -7,14 +7,13 @@ import {
   validateDerivationPath,
   validateMnemonic,
 } from '../utils/keyPair.ts';
-import { print } from '../utils/terminal.ts';
+import { askSecret, print } from '../utils/terminal.ts';
 
 export default async (): Promise<void> => {
-  const mnemonic = await password({
-    message: `What's your mnemonic?`,
-    mask: '*',
-    validate: (value) => validateMnemonic(value) || 'Not the correct mnemonic',
-  });
+  const mnemonic = await askSecret(
+    `What's your mnemonic?`,
+    (value) => validateMnemonic(value) || 'Not the correct mnemonic',
+  );
   const walletType = await select({
     message: `What's your wallet type?`,
     choices: [

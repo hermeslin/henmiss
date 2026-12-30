@@ -1,22 +1,30 @@
-import { input, select } from '@inquirer/prompts';
+import { confirm, input, select } from '@inquirer/prompts';
 import { confirmOperation, sendCollect, type OperationStatus } from '../hen/smartContract.ts';
 import { fetchObjktSwaps, formatTez, type Swap } from '../hen/swaps.ts';
-import { askSecretKey, askToRetry, print, retry, showProgress } from '../utils/terminal.ts';
+import {
+  askSecretKey, print, retry, showProgress,
+} from '../utils/terminal.ts';
 
 export interface CollectResult {
   hash: string;
   status: OperationStatus;
 }
 
-export const formatSwap = ({ price, editions, seller, marketplace }: Swap): string => (
+const formatSwap = ({ price, editions, seller, marketplace }: Swap): string => (
   `${formatTez(price)} TEZ, ${editions} ed., from ${seller}, on ${marketplace}`
 );
+
+// The node can accept a transaction and lose the connection before it answers
+const askToSendAgain = async (): Promise<boolean> => confirm({
+  message: 'Sending failed. Check your wallet first, because the transaction may still arrive. Send it again?',
+  default: false,
+});
 
 /** Returns undefined when no transaction was sent and the user gives up. */
 export const collect = async (
   swap: Swap,
   secretKey: string,
-  askAgain = askToRetry('send the transaction'),
+  askAgain = askToSendAgain,
 ): Promise<CollectResult | undefined> => {
   const hash = await retry(
     () => showProgress('Sending the transaction', () => sendCollect(swap, secretKey)),
@@ -26,26 +34,26 @@ export const collect = async (
     return undefined;
   }
 
+  print('green', `The transaction is sent: https://tzkt.io/${hash}`);
   // not inside the retry, because sending again after this point could pay twice
   const status = await showProgress('Confirming the transaction', () => confirmOperation(hash));
   return { hash, status };
 };
 
-export const printCollectResult = (objktId: string, { hash, status }: CollectResult): void => {
+export const printCollectResult = (objktId: string, { status }: CollectResult): void => {
   if (status === 'applied') {
     print('green', `Hooray! You collected Objkt ${objktId}.`);
   } else if (status === 'failed') {
     print('red', `The transaction failed, you did not collect Objkt ${objktId}.`);
   } else {
-    print('yellow', 'The transaction is sent but not confirmed yet, check it before you collect again.');
+    print('yellow', 'The transaction is not confirmed yet, check it before you collect again.');
   }
-  print('green', `Here is your transaction: https://tzkt.io/${hash}`);
 };
 
 const askSwap = async (objktId: string): Promise<Swap | undefined> => {
   const swaps = await retry(
     () => showProgress('Fetching the swaps', () => fetchObjktSwaps(objktId)),
-    askToRetry('fetch the swaps'),
+    () => confirm({ message: 'Fetching failed, try again?', default: true }),
   );
   if (!swaps) {
     return undefined;

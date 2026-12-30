@@ -14,6 +14,11 @@ const { version, description } = JSON.parse(
 process.once('SIGINT', () => process.exit(130));
 
 program.name('henmiss').version(version).description(description);
+program.hook('preAction', () => {
+  if (!process.stdin.isTTY) {
+    throw new Error('henmiss asks questions, so run it in a terminal. With Docker, add -it.');
+  }
+});
 program.command('collect')
   .description('choose a swap of an Objkt and buy it')
   .action(collectSwap);

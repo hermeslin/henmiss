@@ -25,8 +25,8 @@ const matches = (swap: Swap, filter: Filter): boolean => {
     && (filter.objktId === undefined || filter.objktId === swap.objktId);
 };
 
-/** Prints the matching swaps of a block and returns them. */
-export const listSwaps = (
+/** Logs the matching swaps of a block and returns them. */
+const listSwaps = (
   transactions: Transaction[],
   filter: Filter,
   log: (text: string) => void,
@@ -57,7 +57,13 @@ const askAutoCollect = async (objktId: string): Promise<string | undefined> => {
   return isSure ? secretKey : undefined;
 };
 
-export default async (): Promise<void> => {
+interface Watch {
+  filter: Filter;
+  /** Buys the first matching swap with this key. */
+  secretKey?: string | undefined;
+}
+
+export const askWatch = async (): Promise<Watch> => {
   const price = /^\d*\.?\d+$/;
   const integer = /^\d+$/;
   const filter: Filter = {
@@ -67,17 +73,29 @@ export default async (): Promise<void> => {
     maxEditions: await askNumber('Maximum amount of Objkt editions', '999999', integer),
   };
   const objktId = String(await askNumber('Which Objkt do you want to watch? (0 for all)', '0', integer));
-  if (objktId !== '0') {
-    filter.objktId = objktId;
+  if (objktId === '0') {
+    return { filter };
   }
-  const secretKey = filter.objktId && await askAutoCollect(filter.objktId);
+  return { filter: { ...filter, objktId }, secretKey: await askAutoCollect(objktId) };
+};
 
-  const watching = `Watching swaps, ${styleText('green', 'Press Ctrl+C to exit')}`;
-  const { swap, key } = await showProgress(watching, (log) => watchTransactions({
+/** Lists the swaps of a block. Returns the one to buy, if the user wants to buy. */
+export const readBlock = (
+  transactions: Transaction[],
+  { filter, secretKey }: Watch,
+  log: (text: string) => void,
+): { swap: Swap; secretKey: string } | undefined => {
+  const [swap] = listSwaps(transactions, filter, log);
+  return swap && secretKey ? { swap, secretKey } : undefined;
+};
+
+export default async (): Promise<void> => {
+  const watch = await askWatch();
+  const message = `Watching swaps, ${styleText('green', 'Press Ctrl+C to exit')}`;
+  const { swap, secretKey } = await showProgress(message, (log) => watchTransactions({
     onBlock: (level, transactions) => {
       log(line('green', `Latest block: ${level}`));
-      const [first] = listSwaps(transactions, filter, log);
-      return first && secretKey ? { swap: first, key: secretKey } : undefined;
+      return readBlock(transactions, watch, log);
     },
     onNotice: (notice) => {
       log(line('yellow', `${new Date().toISOString()} ${notice}`));
@@ -85,7 +103,7 @@ export default async (): Promise<void> => {
   }));
 
   print('green', `Caught a swap of ${swap.objktId} for ${formatTez(swap.price)} tez, start sending the transaction.`);
-  const result = await collect(swap, key);
+  const result = await collect(swap, secretKey);
   if (result) {
     printCollectResult(swap.objktId, result);
   }

@@ -1,6 +1,6 @@
 import { clearLine, cursorTo } from 'node:readline';
 import { styleText } from 'node:util';
-import { confirm, password } from '@inquirer/prompts';
+import { password } from '@inquirer/prompts';
 
 const { stdout } = process;
 const FRAMES = ['/', '|', '\\', '-'];
@@ -71,12 +71,15 @@ export const retry = async <T>(
   }
 };
 
-export const askToRetry = (action: string) => async (): Promise<boolean> => (
-  confirm({ message: `An error happened, try to ${action} again?`, default: true })
-);
-
-export const askSecretKey = async (): Promise<string> => password({
-  message: 'Enter your Secret Key',
-  mask: '*',
-  validate: (value) => /^edsk\w+$/.test(value) || 'Not the correct format',
+/** Asks for a value that must never show on the screen. */
+export const askSecret = async (
+  message: string,
+  validate: (value: string) => boolean | string,
+): Promise<string> => password({
+  message, validate, mask: '*', toggleMask: false,
 });
+
+export const askSecretKey = async (): Promise<string> => askSecret(
+  'Enter your Secret Key',
+  (value) => /^edsk\w+$/.test(value) || 'Not the correct format',
+);
